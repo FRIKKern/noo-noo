@@ -1,8 +1,8 @@
 # Contributing to noo-noo
 
-Thanks for your interest. The project is in alpha and the architecture is still being established. Outside contributions are not yet accepted; that opens up with the v0.1 release.
+Thanks for your interest. The project is still pre-1.0 (latest release: v0.7.0), so internals can change between minor versions.
 
-If you want to follow along: star the repo, watch releases, and feel free to open an issue with ideas — but please hold PRs until v0.1 ships.
+Issues with ideas and bug reports are welcome. For anything larger than a small fix, please open an issue first so we can agree on the approach before you write a PR.
 
 ## Project values
 
@@ -13,7 +13,7 @@ If you want to follow along: star the repo, watch releases, and feel free to ope
 
 ## Code style
 
-- Go: standard `gofmt` + `go vet`. CI enforces both.
+- Go: standard `gofmt` + `go vet`, plus `golangci-lint`. CI runs all three.
 - Commit messages: [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `docs:`, `chore:` …) so changelogs can be generated.
 - Branch naming: `feat/<topic>`, `fix/<topic>`.
 
@@ -23,4 +23,9 @@ If you want to follow along: star the repo, watch releases, and feel free to ope
 go test ./...
 ```
 
-The Wails v3 + Svelte frontend setup arrives in v0.3.
+The menubar app (Wails v3 + Svelte 5, shipped in v0.3) lives in `cmd/noo-noo-app/`:
+
+```sh
+make app-dev      # vite dev server + go run ./cmd/noo-noo-app
+make app-package  # full bundle + ad-hoc sign for local installs
+```
