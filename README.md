@@ -1,4 +1,4 @@
-# noo-noo — v0.5.0 (pressure-triggered scans + opt-in auto-clean)
+# noo-noo — v0.7.0
 
 [![CI](https://github.com/FRIKKern/noo-noo/actions/workflows/ci.yml/badge.svg)](https://github.com/FRIKKern/noo-noo/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/FRIKKern/noo-noo)](https://github.com/FRIKKern/noo-noo/releases)
@@ -8,8 +8,13 @@
 Smart cleanup for Mac developers. Universal Mach-O binaries (amd64 + arm64), menubar app + CLI, installable in one line:
 
 ```sh
-brew install FRIKKern/tap/noo-noo
+brew install --cask FRIKKern/tap/noo-noo
 ```
+
+The latest release is [v0.7.0](https://github.com/FRIKKern/noo-noo/releases/tag/v0.7.0).
+See [CHANGELOG.md](CHANGELOG.md) for everything that shipped in 0.6 and 0.7
+(truth-sized measurement, leak signatures, offload, `status`/`trends`, memory
+posture, orphaned app data, finished-worktree sweeper).
 
 > Inspired by [Noo-Noo](https://teletubbies.fandom.com/wiki/Noo-Noo), the Teletubbies vacuum cleaner. `noo-noo` watches your Mac for the sneaky stuff that piles up while you work — abandoned `node_modules`, runaway caches, idle iOS simulators, dead launchd agents — and quietly suggests cleanups when (and only when) the data says you'll get something back. Nothing destructive runs without your explicit approval.
 
@@ -70,8 +75,8 @@ Disable at any time (kill switch, takes effect within 60 s):
 noo-noo auto-clean disable
 ```
 
-See the [Phase 0.5 plan](docs/2026-05-03-noo-noo-phase-0.5-pressure-and-autoclean.html)
-for the full safety design.
+See the 0.5.0 entry in [CHANGELOG.md](CHANGELOG.md) for the full list of
+safety gates.
 
 ## What's new in 0.4
 
@@ -83,6 +88,9 @@ for the full safety design.
 `noo-noo` watches your Mac for the sneaky stuff that piles up while you work — abandoned `node_modules`, runaway caches, idle iOS simulators, dead launchd agents — and quietly suggests cleanups when (and only when) the data says you'll get something back. Nothing destructive runs without your explicit approval.
 
 ## Status
+
+**v0.7.0 is the latest release.** The sections below describe the menubar app
+and daemon as they first shipped in 0.2 and 0.3; both are still current.
 
 **v0.3 — Menubar app shipped.** `Noo-Noo.app` (Wails v3 + Svelte 5) lives in the macOS menubar with a live open-suggestion badge, a top-3 suggestions submenu, an on-demand "Run Scan Now" trigger, and a Settings window for the daily scan hour, heuristic toggles & thresholds, and notification preferences. The Phase 0.2 daemon is unchanged; the app is a thin frontend over the existing JSON-RPC IPC. See [docs/plans/](docs/plans/) for the roadmap.
 
@@ -102,11 +110,10 @@ What ships in v0.2 (still current):
 - Two heuristic engines: idle repos (low risk) and cache velocity (medium risk).
 - macOS notifications via `osascript`, gated by a configurable severity threshold.
 
-## What does NOT ship in 0.3
+## Not shipped yet (as of 0.7.0)
 
-- **Notarization & Apple Developer ID signing** — Phase 0.4. The `.app` is ad-hoc signed; first launch needs a Right-click > Open to bypass Gatekeeper.
-- **Homebrew tap** — Phase 0.4.
-- **Hot-reloadable config** — Phase 0.3.1. Today, the daemon picks up `config.toml` changes on next restart.
+- **Notarization & Apple Developer ID signing.** The `.app` is ad-hoc signed; first launch needs a Right-click > Open to bypass Gatekeeper.
+- **Hot-reloadable config.** Today, the daemon picks up `config.toml` changes on next restart.
 
 ## Why
 
@@ -159,26 +166,32 @@ We treat your filesystem as production data. The defaults reflect that:
 | **0.1** | CLI MVP; the three cleanup modes (startup, caches, dev artifacts) from the bash prototype | shipped |
 | **0.2** | `noo-nood` daemon under launchd; SQLite store; JSON-RPC IPC; idle-repo + cache-velocity heuristics; first "smart suggestion" notification | shipped |
 | **0.3** | `Noo-Noo.app` — Wails v3 menubar with status badge, suggestions submenu, Run Scan Now, Settings window | shipped |
-| **0.4** | Notarized release, Homebrew tap, docs site | planned |
-| **0.5** | System-pressure-triggered scans, adaptive scheduling, opt-in auto-clean | planned |
+| **0.4** | Homebrew tap (`FRIKKern/homebrew-tap`), release pipeline with universal binaries + DMG, CHANGELOG | shipped |
+| **0.5** | System-pressure-triggered scans, opt-in auto-clean | shipped |
+| **0.6** | Truth-sized (APFS-aware) measurement, leak signatures, offload to external volumes, `status` and `trends` | shipped |
+| **0.7** | Memory posture, temp-family leaks, orphaned app data (`apps`), finished-worktree sweeper | shipped |
+| — | Notarized release (Apple Developer ID), docs site, hot-reloadable config | planned |
 
 ## Install
 
 ### Quick install (recommended)
 
 ```sh
-brew tap FRIKKern/tap
-brew install noo-noo
+brew install --cask FRIKKern/tap/noo-noo
 open -a Noo-Noo
 ```
 
-This installs both `Noo-Noo.app` (in `/Applications`) and the `noo-noo`
-+ `noo-nood` CLI binaries (in `/opt/homebrew/bin`). The Brew Cask
-postflight hook automatically registers the LaunchAgent so the daemon
-runs in the background.
+The cask installs `Noo-Noo.app` (in `/Applications`) and links the
+`noo-noo` + `noo-nood` CLI binaries into Homebrew's `bin`. Its
+postflight hook registers the LaunchAgent so the daemon runs in the
+background.
+
+Use `--cask`: the tap ships both a cask and a formula named `noo-noo`,
+and a plain `brew install noo-noo` resolves to the **formula**, which
+installs the CLI only (see below).
 
 **Gatekeeper note:** noo-noo is currently ad-hoc signed (Apple
-Developer ID + notarization land in 0.4.1). The first time you launch
+Developer ID signing and notarization are not available yet). The first time you launch
 `Noo-Noo.app`, macOS will block it. To allow it: right-click
 `/Applications/Noo-Noo.app`, choose "Open", and click "Open" in the
 confirmation dialog. macOS will remember this choice.
@@ -259,74 +272,15 @@ MIT — see [LICENSE](LICENSE).
 
 ## Maintainer notes
 
-### One-time tap repo bootstrap
+### Homebrew tap
 
-The Brew tap lives in a separate repo (`FRIKKern/homebrew-tap`). To
-create it the first time:
+The tap lives in a separate repo,
+[`FRIKKern/homebrew-tap`](https://github.com/FRIKKern/homebrew-tap), and
+ships both `Casks/noo-noo.rb` (app + CLI) and `Formula/noo-noo.rb` (CLI
+only). It is already set up; no bootstrap is needed.
 
-```sh
-# 1. create the tap repo
-gh repo create FRIKKern/homebrew-tap --public --description \
-  "Homebrew tap for noo-noo and friends" --confirm
-
-# 2. seed it with placeholder formulas (CI will overwrite on first release)
-TAP_DIR="$(mktemp -d)"
-gh repo clone FRIKKern/homebrew-tap "$TAP_DIR"
-cd "$TAP_DIR"
-mkdir -p Casks Formula
-cat > README.md <<'EOF'
-# FRIKKern/homebrew-tap
-
-Homebrew tap for noo-noo (https://github.com/FRIKKern/noo-noo).
-
-## Usage
-
-```sh
-brew tap FRIKKern/tap
-brew install noo-noo            # GUI app (Cask)
-brew install --formula \
-  FRIKKern/tap/noo-noo          # CLI only (Formula, headless servers)
-```
-EOF
-cat > Casks/noo-noo.rb <<'EOF'
-# placeholder; replaced by CI on first release.
-cask "noo-noo" do
-  version "0.0.0"
-  sha256 :no_check
-  url "https://example.com/noo-noo"
-  name "Noo-Noo (placeholder)"
-  desc "Awaiting first release"
-  homepage "https://github.com/FRIKKern/noo-noo"
-  app "Noo-Noo.app"
-end
-EOF
-cat > Formula/noo-noo.rb <<'EOF'
-class NooNoo < Formula
-  desc "Placeholder; awaiting first release"
-  homepage "https://github.com/FRIKKern/noo-noo"
-  url "https://example.com/noo-noo"
-  version "0.0.0"
-  sha256 :no_check
-  def install; end
-end
-EOF
-git add .
-git commit -m "chore: bootstrap tap structure"
-git push origin main
-
-# 3. create a fine-grained PAT for CI to push updates
-#    Settings → Developer settings → Personal access tokens
-#    → Fine-grained tokens → Generate new token
-#    Repository access: Only select repositories → FRIKKern/homebrew-tap
-#    Permissions: Contents -> Read and write
-#    Copy the token (starts with github_pat_...)
-
-# 4. add the PAT as a secret in the source repo
-gh secret set TAP_TOKEN --repo FRIKKern/noo-noo
-# (paste the PAT when prompted)
-```
-
-After these four steps, every `git push origin v*.*.*` from the source
-repo triggers `release.yml`, which builds artifacts, creates a GitHub
-Release, renders the Brew templates, and pushes them to
-`FRIKKern/homebrew-tap`.
+Every `git push origin v*.*.*` from this repo triggers `release.yml`,
+which builds the artifacts, creates a GitHub Release, renders the Brew
+templates, and pushes them to `FRIKKern/homebrew-tap` using the
+`TAP_TOKEN` repository secret (a fine-grained token with Contents
+read/write on the tap repo only).
